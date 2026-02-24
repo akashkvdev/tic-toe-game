@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TicTacToe P2P</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,700;0,900;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #f5f0eb;
+            --surface: #ffffff;
+            --surface2: #faf7f4;
+            --border: #e8e0d6;
+            --border2: #d4c9bb;
+            --x-color: #e8431a;
+            --o-color: #1a6fe8;
+            --x-light: #fdf0ec;
+            --o-light: #ecf2fd;
+            --text: #1a1614;
+            --text-2: #6b5f56;
+            --text-3: #a39386;
+            --win: #f5a623;
+            --shadow: rgba(100, 70, 50, 0.10);
+            --shadow2: rgba(100, 70, 50, 0.18);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(232, 67, 26, 0.07) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(26, 111, 232, 0.07) 0%, transparent 45%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ccircle cx='30' cy='30' r='1' fill='rgba(100,70,50,0.06)'/%3E%3C/svg%3E");
+        }
+
+        .wrapper {
+            width: 100%;
+            max-width: 460px;
+        }
+
+        /* HEADER */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .header-tag {
+            display: inline-block;
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: 100px;
+            padding: 5px 14px;
+            font-size: 0.72rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-3);
+            font-weight: 600;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        h1 {
+            font-family: 'Fraunces', serif;
+            font-size: clamp(2.6rem, 9vw, 3.8rem);
+            font-weight: 900;
+            color: var(--text);
+            letter-spacing: -1px;
+            line-height: 1;
+        }
+
+        h1 .x-part {
+            color: var(--x-color);
+        }
+
+        h1 .o-part {
+            color: var(--o-color);
+        }
+
+        /* PANEL */
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 8px 40px var(--shadow2), 0 1px 0 rgba(255, 255, 255, 0.8) inset;
+        }
+
+        .id-box {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .id-label {
+            font-size: 0.68rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text-3);
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .id-value {
+            font-family: 'Fraunces', serif;
+            font-size: 0.9rem;
+            color: var(--o-color);
+            flex: 1;
+            word-break: break-all;
+            font-weight: 700;
+        }
+
+        .copy-btn {
+            background: var(--o-light);
+            border: 1px solid rgba(26, 111, 232, 0.2);
+            color: var(--o-color);
+            border-radius: 8px;
+            padding: 5px 12px;
+            cursor: pointer;
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+            transition: all 0.2s;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .copy-btn:hover {
+            background: var(--o-color);
+            color: white;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin: 18px 0;
+            color: var(--text-3);
+            font-size: 0.72rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.72rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text-3);
+            font-weight: 700;
+            margin-bottom: 7px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: var(--text);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--o-color);
+            box-shadow: 0 0 0 3px rgba(26, 111, 232, 0.1);
+        }
+
+        input::placeholder {
+            color: var(--text-3);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 14px;
+            border: none;
+            font-family: 'Fraunces', serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--x-color), #c62d0a);
+            color: white;
+            box-shadow: 0 4px 20px rgba(232, 67, 26, 0.35), 0 1px 0 rgba(255, 255, 255, 0.15) inset;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 28px rgba(232, 67, 26, 0.45);
+            transform: translateY(-1px);
+        }
+
+        .status-bar {
+            margin-top: 16px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: var(--text-3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--border2);
+            animation: pulse 1.5s infinite;
+            flex-shrink: 0;
+        }
+
+        .dot.connected {
+            background: #22c55e;
+            animation: none;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.25;
+            }
+        }
+
+        /* GAME */
+        #game-section {
+            display: none;
+        }
+
+        .players-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            gap: 10px;
+        }
+
+        .player-card {
+            flex: 1;
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            padding: 14px 12px;
+            text-align: center;
+            transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+            box-shadow: 0 2px 12px var(--shadow);
+        }
+
+        .player-card.active-x {
+            border-color: var(--x-color);
+            background: var(--x-light);
+            box-shadow: 0 4px 20px rgba(232, 67, 26, 0.15);
+        }
+
+        .player-card.active-o {
+            border-color: var(--o-color);
+            background: var(--o-light);
+            box-shadow: 0 4px 20px rgba(26, 111, 232, 0.15);
+        }
+
+        .player-symbol {
+            font-family: 'Fraunces', serif;
+            font-size: 2rem;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .sym-x {
+            color: var(--x-color);
+        }
+
+        .sym-o {
+            color: var(--o-color);
+        }
+
+        .player-name {
+            font-size: 0.78rem;
+            color: var(--text-2);
+            margin-top: 5px;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .vs-badge {
+            font-family: 'Fraunces', serif;
+            font-size: 1rem;
+            color: var(--text-3);
+            font-weight: 700;
+            letter-spacing: 2px;
+        }
+
+        /* SCORE */
+        .score-row {
+            display: flex;
+            justify-content: center;
+            gap: 0;
+            margin-bottom: 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px var(--shadow);
+        }
+
+        .score-item {
+            flex: 1;
+            text-align: center;
+            padding: 12px 8px;
+            font-size: 0.7rem;
+            color: var(--text-3);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            font-weight: 700;
+            border-right: 1px solid var(--border);
+        }
+
+        .score-item:last-child {
+            border-right: none;
+        }
+
+        .score-item .num {
+            display: block;
+            font-family: 'Fraunces', serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            line-height: 1.1;
+            margin-top: 2px;
+        }
+
+        .sx {
+            color: var(--x-color);
+        }
+
+        .so {
+            color: var(--o-color);
+        }
+
+        .sd {
+            color: var(--text-2);
+        }
+
+        /* TURN */
+        .turn-display {
+            text-align: center;
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 13px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+            transition: all 0.3s;
+            color: var(--text-2);
+            box-shadow: 0 2px 10px var(--shadow);
+        }
+
+        .turn-display.your-turn {
+            border-color: var(--x-color);
+            background: var(--x-light);
+            color: var(--x-color);
+        }
+
+        .turn-display.their-turn {
+            border-color: var(--o-color);
+            background: var(--o-light);
+            color: var(--o-color);
+        }
+
+        /* BOARD */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+            padding: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: 0 4px 24px var(--shadow2);
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: var(--bg);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-family: 'Fraunces', serif;
+            font-size: clamp(2rem, 9vw, 3rem);
+            font-weight: 900;
+            transition: background 0.15s, transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .cell:hover:not(.taken) {
+            background: var(--surface);
+            border-color: var(--border2);
+            transform: scale(1.04);
+            box-shadow: 0 4px 16px var(--shadow2);
+        }
+
+        .cell.taken {
+            cursor: default;
+        }
+
+        .cell.sym-x {
+            color: var(--x-color);
+            background: var(--x-light);
+            border-color: rgba(232, 67, 26, 0.2);
+        }
+
+        .cell.sym-o {
+            color: var(--o-color);
+            background: var(--o-light);
+            border-color: rgba(26, 111, 232, 0.2);
+        }
+
+        .cell.winning {
+            background: #fef9ec;
+            border-color: var(--win);
+            box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.2), 0 4px 16px rgba(245, 166, 35, 0.2);
+            animation: winPop 0.4s ease;
+        }
+
+        @keyframes winPop {
+            0% {
+                transform: scale(0.88);
+            }
+
+            60% {
+                transform: scale(1.08);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .cell-pop {
+            animation: cellPop 0.22s ease;
+        }
+
+        @keyframes cellPop {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+
+            70% {
+                transform: scale(1.12);
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* MODAL */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(245, 240, 235, 0.75);
+            backdrop-filter: blur(6px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: 28px;
+            padding: 44px 32px;
+            text-align: center;
+            max-width: 360px;
+            width: 100%;
+            box-shadow: 0 24px 80px var(--shadow2);
+            animation: modalIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalIn {
+            from {
+                transform: scale(0.7) translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1) translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .result-emoji {
+            font-size: 4rem;
+            margin-bottom: 14px;
+            line-height: 1;
+        }
+
+        .result-title {
+            font-family: 'Fraunces', serif;
+            font-size: 2.4rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+        }
+
+        .result-sub {
+            color: var(--text-3);
+            font-size: 0.9rem;
+            margin-bottom: 28px;
+            font-weight: 500;
+        }
+
+        .btn-restart {
+            background: linear-gradient(135deg, var(--o-color), #1045a8);
+            color: white;
+            box-shadow: 0 4px 20px rgba(26, 111, 232, 0.35);
+        }
+
+        .btn-restart:hover {
+            box-shadow: 0 8px 28px rgba(26, 111, 232, 0.45);
+            transform: translateY(-1px);
+        }
+
+        .d-none {
+            display: none !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="wrapper">
+        <div class="header">
+            <div class="header-tag">Brain Fresh Karte Hai</div>
+            <h1><span class="x-part">Tic</span>&thinsp;<span class="o-part">Tac</span>&thinsp;<span
+                    class="x-part">Toe</span></h1>
+        </div>
+
+        <!-- SETUP -->
+        <div id="setup-section" class="panel">
+            <div class="id-box">
+                <span class="id-label">Your ID</span>
+                <span class="id-value" id="my-id">Connecting…</span>
+                <button class="copy-btn" onclick="copyId()">Copy</button>
+            </div>
+
+            <div class="divider">Your Info</div>
+
+            <div class="form-group">
+                <label>Your Name</label>
+                <input type="text" id="my-name" placeholder="Enter your name" maxlength="16">
+            </div>
+
+            <div class="divider">Connect</div>
+
+            <div class="form-group">
+                <label>Friend's ID</label>
+                <input type="text" id="peer-id" placeholder="Paste your friend's ID">
+            </div>
+
+            <button class="btn btn-primary" onclick="connectToFriend()">Connect &amp; Play →</button>
+
+            <div class="status-bar">
+                <div class="dot" id="status-dot"></div>
+                <span id="status-text">Generating your ID…</span>
+            </div>
+        </div>
+
+        <!-- GAME -->
+        <div id="game-section">
+            <div class="players-row">
+                <div class="player-card" id="card-x">
+                    <div class="player-symbol sym-x">X</div>
+                    <div class="player-name" id="name-x">Player X</div>
+                </div>
+                <div class="vs-badge">VS</div>
+                <div class="player-card" id="card-o">
+                    <div class="player-symbol sym-o">O</div>
+                    <div class="player-name" id="name-o">Player O</div>
+                </div>
+            </div>
+
+            <div class="score-row">
+                <div class="score-item">X Wins<span class="num sx" id="score-x">0</span></div>
+                <div class="score-item">Draws<span class="num sd" id="score-d">0</span></div>
+                <div class="score-item">O Wins<span class="num so" id="score-o">0</span></div>
+            </div>
+
+            <div class="turn-display" id="turn-display">Waiting…</div>
+
+            <div class="board" id="board">
+                <div class="cell" onclick="makeMove(0)" id="c0"></div>
+                <div class="cell" onclick="makeMove(1)" id="c1"></div>
+                <div class="cell" onclick="makeMove(2)" id="c2"></div>
+                <div class="cell" onclick="makeMove(3)" id="c3"></div>
+                <div class="cell" onclick="makeMove(4)" id="c4"></div>
+                <div class="cell" onclick="makeMove(5)" id="c5"></div>
+                <div class="cell" onclick="makeMove(6)" id="c6"></div>
+                <div class="cell" onclick="makeMove(7)" id="c7"></div>
+                <div class="cell" onclick="makeMove(8)" id="c8"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="result-emoji" id="result-emoji">🏆</div>
+            <div class="result-title" id="result-title">Winner!</div>
+            <div class="result-sub" id="result-sub">Game over</div>
+            <button class="btn btn-restart" onclick="requestRestart()">Play Again →</button>
+        </div>
+    </div>
+
+    <script>
+        const WINS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+
+        let peer = new Peer();
+        let conn;
+        let mySymbol = '';
+        let myName = '';
+        let friendName = '';
+        let board = Array(9).fill(null);
+        let myTurn = false;
+        let gameOver = false;
+        let scores = { X: 0, O: 0, D: 0 };
+
+        peer.on('open', (id) => {
+            document.getElementById('my-id').textContent = id;
+            document.getElementById('status-dot').classList.add('connected');
+            document.getElementById('status-text').textContent = 'Ready — share your ID or paste a friend\'s';
+        });
+
+        peer.on('connection', (connection) => {
+            conn = connection;
+            mySymbol = 'X';
+            myTurn = true;
+            setupConn();
+        });
+
+        function connectToFriend() {
+            const friendId = document.getElementById('peer-id').value.trim();
+            if (!friendId) { alert('Please enter your friend\'s ID'); return; }
+            myName = document.getElementById('my-name').value.trim() || 'Player O';
+            conn = peer.connect(friendId);
+            mySymbol = 'O';
+            myTurn = false;
+            setupConn();
+        }
+
+        function setupConn() {
+            myName = document.getElementById('my-name').value.trim() || ('Player ' + mySymbol);
+            document.getElementById('status-text').textContent = 'Connecting…';
+
+            conn.on('open', () => {
+                conn.send({ type: 'hello', name: myName, symbol: mySymbol === 'X' ? 'O' : 'X' });
+                showGame();
+            });
+
+            conn.on('data', (data) => {
+                if (data.type === 'hello') {
+                    friendName = data.name;
+                    setPlayerNames();
+                } else if (data.type === 'move') {
+                    applyMove(data.index, data.symbol, false);
+                } else if (data.type === 'restart') {
+                    doRestart();
+                }
+            });
+        }
+
+        function showGame() {
+            document.getElementById('setup-section').classList.add('d-none');
+            document.getElementById('game-section').style.display = 'block';
+            setPlayerNames();
+            updateTurnDisplay();
+        }
+
+        function setPlayerNames() {
+            const xName = mySymbol === 'X' ? myName : friendName;
+            const oName = mySymbol === 'O' ? myName : friendName;
+            document.getElementById('name-x').textContent = xName || 'Player X';
+            document.getElementById('name-o').textContent = oName || 'Player O';
+        }
+
+        function makeMove(index) {
+            if (!myTurn || board[index] || gameOver) return;
+            conn.send({ type: 'move', index, symbol: mySymbol });
+            applyMove(index, mySymbol, true);
+        }
+
+        function applyMove(index, symbol, isMine) {
+            board[index] = symbol;
+            const cell = document.getElementById('c' + index);
+            cell.textContent = symbol;
+            cell.classList.add('taken', 'sym-' + symbol.toLowerCase(), 'cell-pop');
+            setTimeout(() => cell.classList.remove('cell-pop'), 300);
+
+            const winner = checkWinner();
+            if (winner) {
+                highlightWin(winner.line);
+                setTimeout(() => showResult(winner.symbol), 500);
+                gameOver = true;
+            } else if (board.every(Boolean)) {
+                setTimeout(() => showResult(null), 300);
+                gameOver = true;
+            } else {
+                myTurn = isMine ? false : true;
+                updateTurnDisplay();
+            }
+        }
+
+        function checkWinner() {
+            for (const [a, b, c] of WINS) {
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    return { symbol: board[a], line: [a, b, c] };
+                }
+            }
+            return null;
+        }
+
+        function highlightWin(line) {
+            line.forEach(i => document.getElementById('c' + i).classList.add('winning'));
+        }
+
+        function showResult(winSymbol) {
+            const modal = document.getElementById('modal');
+            const emoji = document.getElementById('result-emoji');
+            const title = document.getElementById('result-title');
+            const sub = document.getElementById('result-sub');
+
+            if (!winSymbol) {
+                scores.D++;
+                emoji.textContent = '🤝';
+                title.textContent = 'Draw!';
+                title.style.color = 'var(--text)';
+                sub.textContent = 'No one wins this round.';
+            } else {
+                const isMe = winSymbol === mySymbol;
+                const winnerName = winSymbol === 'X'
+                    ? document.getElementById('name-x').textContent
+                    : document.getElementById('name-o').textContent;
+                scores[winSymbol]++;
+                emoji.textContent = isMe ? '🏆' : '😔';
+                title.textContent = isMe ? 'You Win!' : 'You Lose!';
+                title.style.color = winSymbol === 'X' ? 'var(--x-color)' : 'var(--o-color)';
+                sub.textContent = winnerName + ' takes the round!';
+            }
+
+            document.getElementById('score-x').textContent = scores.X;
+            document.getElementById('score-o').textContent = scores.O;
+            document.getElementById('score-d').textContent = scores.D;
+            modal.classList.add('show');
+        }
+
+        function requestRestart() {
+            conn.send({ type: 'restart' });
+            doRestart();
+        }
+
+        function doRestart() {
+            board = Array(9).fill(null);
+            gameOver = false;
+            document.getElementById('modal').classList.remove('show');
+            for (let i = 0; i < 9; i++) {
+                const cell = document.getElementById('c' + i);
+                cell.textContent = '';
+                cell.className = 'cell';
+            }
+            myTurn = mySymbol === 'X';
+            updateTurnDisplay();
+        }
+
+        function updateTurnDisplay() {
+            const td = document.getElementById('turn-display');
+            const myCardId = mySymbol === 'X' ? 'card-x' : 'card-o';
+            const theirCardId = mySymbol === 'X' ? 'card-o' : 'card-x';
+
+            document.getElementById('card-x').className = 'player-card';
+            document.getElementById('card-o').className = 'player-card';
+
+            if (myTurn) {
+                td.textContent = '✦ Your Turn';
+                td.className = 'turn-display your-turn';
+                document.getElementById(myCardId).classList.add('active-' + mySymbol.toLowerCase());
+            } else {
+                td.textContent = "⌛ Friend's Turn";
+                td.className = 'turn-display their-turn';
+                document.getElementById(theirCardId).classList.add(mySymbol === 'X' ? 'active-o' : 'active-x');
+            }
+        }
+
+        function copyId() {
+            const id = document.getElementById('my-id').textContent;
+            navigator.clipboard.writeText(id).then(() => {
+                const btn = document.querySelector('.copy-btn');
+                btn.textContent = 'Copied!';
+                setTimeout(() => btn.textContent = 'Copy', 1500);
+            });
+        }
+    </script>
+</body>
+
+</html>
